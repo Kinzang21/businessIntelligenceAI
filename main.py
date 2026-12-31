@@ -1,6 +1,9 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+from pathlib import Path
+from PIL import Image
+from src.ui_theme import apply_platform_style, show_overview_welcome
 
 from src.ingestion.loader import load_uploaded_file
 from src.cleaning.standardize import (
@@ -35,33 +38,33 @@ from src.optimization.purchase_optimizer import (
 # PAGE CONFIGURATION
 # ---------------------------------------------------------
 
+LOGO_PATH = Path(__file__).resolve().parent / "src" / "tshong-kheyp-logo.png"
+
 st.set_page_config(
-    page_title="Bhutan BI AI",
-    page_icon="🇧🇹",
+    page_title="Tshong Kheyp",
+    page_icon=Image.open(LOGO_PATH),
     layout="wide",
 )
 
 
-# ---------------------------------------------------------
-# HEADER
-# ---------------------------------------------------------
+apply_platform_style()
 
-st.title("🇧🇹 Bhutan Business Intelligence AI")
-
-st.markdown(
-    """
-    **AI-powered business analytics for Bhutanese businesses**
-
-    Upload your sales data to understand revenue, profit,
-    products and business performance.
-    """
-)
+px.defaults.color_discrete_sequence = [
+    "#315FC7", "#173B80", "#6488E5", "#83A7F0",
+    "#436AA9", "#A9C3F5", "#244CA9",
+]
 
 # ---------------------------------------------------------
 # APPLICATION NAVIGATION
 # ---------------------------------------------------------
 
-st.sidebar.title("Bhutan BI AI")
+logo_column, brand_column = st.sidebar.columns([1, 2.8], vertical_alignment="center")
+with logo_column:
+    st.image(str(LOGO_PATH), width=64)
+with brand_column:
+    st.markdown("**Tshong Kheyp**")
+    st.caption("Business Analytics")
+st.sidebar.divider()
 
 page = st.sidebar.radio(
     "Navigate",
@@ -72,6 +75,9 @@ page = st.sidebar.radio(
         "Purchase Intelligence",
     ],
 )
+
+if page == "Business Overview":
+    show_overview_welcome()
 
 # ---------------------------------------------------------
 # PAGE ROUTING
@@ -106,26 +112,26 @@ if "sample_data_loaded" not in st.session_state:
 
 if uploaded_file is None:
 
-    st.info(
-        "Upload a CSV or Excel sales file from the sidebar "
-        "to begin analyzing your business."
-    )
-
-    st.subheader("🧪 Development Mode")
-
-    st.write(
-        "You can also test the dashboard using our sample "
-        "Bhutanese retail dataset."
-    )
-
-    use_sample = st.button(
-        "Load Sample Retail Data"
-    )
-
-    if use_sample:
-        st.session_state.sample_data_loaded = True
+    if page == "Business Overview":
+        st.info(
+            "Upload a CSV or Excel sales file from the sidebar "
+            "to begin analyzing your business."
+        )
+        st.subheader("🧪 Development Mode")
+        st.write(
+            "You can also test the dashboard using our sample "
+            "Bhutanese retail dataset."
+        )
+        if st.button("Load Sample Retail Data"):
+            st.session_state.sample_data_loaded = True
 
     if not st.session_state.sample_data_loaded:
+        if page != "Business Overview":
+            st.title(page)
+            st.caption(
+                "Upload sales data in the sidebar or load sample data "
+                "from Business Overview to continue."
+            )
         st.stop()
 
     try:
@@ -137,9 +143,8 @@ if uploaded_file is None:
             "data/sample/retail_inventory.csv"
         )
 
-        st.success(
-            "Sample retail dataset loaded successfully."
-        )
+        if page == "Business Overview":
+            st.success("Sample retail dataset loaded successfully.")
 
     except Exception as e:
 
@@ -168,9 +173,8 @@ else:
                     inventory_file.name,
                 )
 
-                st.success(
-                    "Inventory dataset loaded successfully."
-                )
+                if page == "Business Overview":
+                    st.success("Inventory dataset loaded successfully.")
 
             except Exception as e:
                 st.error(
@@ -178,9 +182,8 @@ else:
                 )
                 st.stop()
 
-        st.success(
-            f"Successfully loaded: {uploaded_file.name}"
-        )
+        if page == "Business Overview":
+            st.success(f"Successfully loaded: {uploaded_file.name}")
 
     except Exception as e:
 
@@ -209,39 +212,39 @@ unmapped_columns = detection["unmapped_columns"]
 # SHOW COLUMN MAPPING
 # ---------------------------------------------------------
 
-with st.expander("🧠 Detected Data Structure", expanded=False):
+if page == "Business Overview":
+    with st.expander("🧠 Detected Data Structure", expanded=False):
 
-    if mapping:
+        if mapping:
 
-        st.write("### Recognized Columns")
+            st.write("### Recognized Columns")
 
-        mapping_df = pd.DataFrame(
-            [
-                {
-                    "Uploaded Column": original,
-                    "Standard Column": standard,
-                }
-                for original, standard in mapping.items()
-            ]
-        )
-
-        st.dataframe(
-            mapping_df,
-            use_container_width=True,
-            hide_index=True,
-        )
-
-    if unmapped_columns:
-
-        st.write("### Other Columns")
-
-        st.write(
-            ", ".join(
-                str(column)
-                for column in unmapped_columns
+            mapping_df = pd.DataFrame(
+                [
+                    {
+                        "Uploaded Column": original,
+                        "Standard Column": standard,
+                    }
+                    for original, standard in mapping.items()
+                ]
             )
-        )
 
+            st.dataframe(
+                mapping_df,
+                use_container_width=True,
+                hide_index=True,
+            )
+
+        if unmapped_columns:
+
+            st.write("### Other Columns")
+
+            st.write(
+                ", ".join(
+                    str(column)
+                    for column in unmapped_columns
+                )
+            )
 
 # ---------------------------------------------------------
 # REQUIRED COLUMN CHECK
@@ -277,53 +280,53 @@ if missing_columns:
 quality = generate_quality_report(df)
 
 
-with st.expander("🩺 Data Quality Report"):
+if page == "Business Overview":
+    with st.expander("🩺 Data Quality Report"):
 
-    col1, col2, col3, col4 = st.columns(4)
+        col1, col2, col3, col4 = st.columns(4)
 
-    with col1:
+        with col1:
 
-        st.metric(
-            "Rows",
-            f"{quality['total_rows']:,}",
+            st.metric(
+                "Rows",
+                f"{quality['total_rows']:,}",
+            )
+
+        with col2:
+
+            st.metric(
+                "Columns",
+                f"{quality['total_columns']:,}",
+            )
+
+        with col3:
+
+            st.metric(
+                "Duplicates",
+                f"{quality['duplicate_rows']:,}",
+            )
+
+        with col4:
+
+            st.metric(
+                "Missing Values",
+                f"{quality['missing_values']:,}",
+            )
+
+        st.write(
+            f"**Invalid dates:** "
+            f"{quality['invalid_dates']:,}"
         )
 
-    with col2:
-
-        st.metric(
-            "Columns",
-            f"{quality['total_columns']:,}",
+        st.write(
+            f"**Invalid quantities:** "
+            f"{quality['invalid_quantities']:,}"
         )
 
-    with col3:
-
-        st.metric(
-            "Duplicates",
-            f"{quality['duplicate_rows']:,}",
+        st.write(
+            f"**Invalid prices:** "
+            f"{quality['invalid_prices']:,}"
         )
-
-    with col4:
-
-        st.metric(
-            "Missing Values",
-            f"{quality['missing_values']:,}",
-        )
-
-    st.write(
-        f"**Invalid dates:** "
-        f"{quality['invalid_dates']:,}"
-    )
-
-    st.write(
-        f"**Invalid quantities:** "
-        f"{quality['invalid_quantities']:,}"
-    )
-
-    st.write(
-        f"**Invalid prices:** "
-        f"{quality['invalid_prices']:,}"
-    )
-
 
 # ---------------------------------------------------------
 # PREPARE DATA
@@ -345,12 +348,13 @@ except Exception as e:
 # DATA OVERVIEW
 # ---------------------------------------------------------
 
-with st.expander("🔎 View Raw Data"):
+if page == "Business Overview":
+    with st.expander("🔎 View Raw Data"):
 
-    st.dataframe(
-        df,
-        use_container_width=True,
-    )
+        st.dataframe(
+            df,
+            use_container_width=True,
+        )
 
 # ---------------------------------------------------------
 # PURCHASE INTELLIGENCE
@@ -1618,8 +1622,6 @@ with col3:
 # REVENUE TREND
 # ---------------------------------------------------------
 
-st.subheader("📈 Revenue Trend")
-
 daily_sales = (
     df.groupby("date", as_index=False)
     .agg(
@@ -1641,10 +1643,9 @@ fig_revenue.update_layout(
     yaxis_title="Revenue (Nu.)",
 )
 
-st.plotly_chart(
-    fig_revenue,
-    use_container_width=True,
-)
+with st.container(border=True, key="overview_visual_revenue"):
+    st.subheader("📈 Revenue Trend")
+    st.plotly_chart(fig_revenue, width="stretch")
 
 
 # ---------------------------------------------------------
@@ -1654,7 +1655,7 @@ st.plotly_chart(
 col1, col2 = st.columns(2)
 
 
-with col1:
+with col1.container(border=True, key="overview_visual_products"):
 
     st.subheader("🏆 Top Products")
 
@@ -1668,13 +1669,10 @@ with col1:
         title="Top Products by Revenue",
     )
 
-    st.plotly_chart(
-        fig_products,
-        use_container_width=True,
-    )
+    st.plotly_chart(fig_products, width="stretch")
 
 
-with col2:
+with col2.container(border=True, key="overview_visual_categories"):
 
     st.subheader("📦 Sales by Category")
 
@@ -1687,17 +1685,12 @@ with col2:
         title="Revenue Distribution",
     )
 
-    st.plotly_chart(
-        fig_categories,
-        use_container_width=True,
-    )
+    st.plotly_chart(fig_categories, width="stretch")
 
 
 # ---------------------------------------------------------
 # PRODUCT TABLE
 # ---------------------------------------------------------
-
-st.subheader("📋 Product Performance")
 
 products_display = top_products(df)
 
@@ -1711,10 +1704,9 @@ products_display["profit"] = (
     .round(2)
 )
 
-st.dataframe(
-    products_display,
-    use_container_width=True,
-)
+with st.container(border=True, key="overview_visual_table"):
+    st.subheader("📋 Product Performance")
+    st.dataframe(products_display, width="stretch")
 
 
 # ---------------------------------------------------------
